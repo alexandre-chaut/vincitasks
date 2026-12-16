@@ -6,7 +6,7 @@ Dépôt :
 ## Jour 1 – Contrôle des changements et premier pipeline
 - Règles de protection choisies et justification :
 - Preuve du refus de push direct (capture) : (docs/Capture refus push direct.png)
-- Durée du pipeline avant / après cache : 6 secondes avant cache / 4 après cache
+- Durée du pipeline avant / après cache : 20 secondes avant 33 secondes après
 - Difficultés rencontrées : version de python trop récente passage python 3.14 -> 3.12
 
 ## Jour 2 – Build, versionnement et déploiement continu
