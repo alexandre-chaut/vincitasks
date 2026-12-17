@@ -18,10 +18,9 @@ ENV APP_VERSION=${APP_VERSION} \
     VINCITASKS_DB=/tmp/vincitasks.db \
     PYTHONUNBUFFERED=1
 
-# Mise à jour des paquets système
-# Cette étape est exécutée avec les privilèges nécessaires
+# Mise à jour des paquets système (avant le passage en non-root)
 RUN apt-get update && \
-    apt-get upgrade -y && \
+    apt-get upgrade -y && \ 
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
