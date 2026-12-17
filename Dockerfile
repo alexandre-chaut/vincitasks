@@ -1,5 +1,5 @@
 # --- Étape build ---
-FROM python:3.12-slim AS build
+FROM python:3.15-slim AS build
 
 WORKDIR /build
 
@@ -10,7 +10,7 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt && \
 
 
 # --- Image finale ---
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ARG APP_VERSION=dev
 
@@ -18,8 +18,8 @@ ENV APP_VERSION=${APP_VERSION} \
     VINCITASKS_DB=/tmp/vincitasks.db \
     PYTHONUNBUFFERED=1
 
-# Mise à jour des paquets Debian
-# Cette étape utilise root uniquement pendant le build
+# Mise à jour des paquets système
+# Cette étape est exécutée avec les privilèges nécessaires
 RUN apt-get update && \
     apt-get upgrade -y && \
     apt-get clean && \
@@ -35,7 +35,7 @@ WORKDIR /app
 
 COPY . .
 
-# L'application sera exécutée sans privilèges root
+# Exécution sans privilèges root
 USER 10001
 
 EXPOSE 8000
