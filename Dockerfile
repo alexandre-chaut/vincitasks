@@ -20,7 +20,7 @@ ENV APP_VERSION=${APP_VERSION} \
 
 # Mise à jour des paquets système (avant le passage en non-root)
 RUN apt-get update && \
-    apt-get upgrade -y && \ 
+    apt-get upgrade -y && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
