@@ -140,7 +140,14 @@ jobs:
     - name: Debug setuptools metadata
       run: |
         docker run --rm --entrypoint sh vincitasks:${{ github.sha }} -c '
-        find /usr/local/lib/python3.15/site-packages -maxdepth 1 -iname "*setuptools*" -print
+        echo "=== Setuptools directories ==="
+        find /usr/local /usr/lib -iname "*setuptools*" 2>/dev/null
+
+        echo "=== Installed distributions ==="
+        python -m pip show setuptools
+
+        echo "=== Python package paths ==="
+        python -c "import sys; print('\''\n'\''.join(sys.path))"
         '
 
     - name: Trivy image scan
