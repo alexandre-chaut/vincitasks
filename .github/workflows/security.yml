@@ -129,6 +129,20 @@ jobs:
     - name: Build Docker image
       run: docker build -t vincitasks:${{ github.sha }} .
 
+    - name: Debug setuptools version
+      run: |
+        docker run --rm --entrypoint python vincitasks:${{ github.sha }} -c "
+        import setuptools
+        print('Version:', setuptools.__version__)
+        print('Emplacement:', setuptools.__file__)
+        "
+
+    - name: Debug setuptools metadata
+      run: |
+        docker run --rm --entrypoint sh vincitasks:${{ github.sha }} -c '
+        find /usr/local/lib/python3.15/site-packages -maxdepth 1 -iname "*setuptools*" -print
+        '
+
     - name: Trivy image scan
       uses: aquasecurity/trivy-action@v0.34.0
       with:
