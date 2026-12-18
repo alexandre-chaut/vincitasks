@@ -259,7 +259,7 @@ Les valeurs sont volontairement masquées dans ce rapport.
 
 Dans le cadre du TP, les valeurs sont fictives, mais elles doivent être traitées comme réelles : on ne peut pas prouver depuis le dépôt qu'un secret n'est pas valide.
 
-**Gitleaks et Bandit trouvent-ils la même chose ?** Non, pas exactement. Gitleaks cherche des secrets par motifs et entropie, dans tout l'historique Git (y compris les anciens commits et les fichiers autres que Python). Bandit analyse l'arbre de travail actuel de code Python et signale les chaînes codées en dur affectées à des noms évocateurs (`B105`, par exemple `SECRET_KEY`), sans savoir si la valeur est un vrai secret. Les deux se recoupent donc en partie : gitleaks voit l'identifiant AWS que Bandit ignore (nom sans « secret » ni « password »), tandis que Bandit signale d'autres problèmes de code que gitleaks ne cherche pas (voir 3.4).
+**Gitleaks et Bandit trouvent-ils la même chose ?** Non, Gitleaks cherche des secrets par motifs et entropie, dans tout l'historique Git (y compris les anciens commits et les fichiers autres que Python). Bandit analyse l'arbre de travail actuel de code Python et signale les chaînes codées en dur affectées à des noms évocateurs (`B105`, par exemple `SECRET_KEY`), sans savoir si la valeur est un vrai secret. Les deux se recoupent donc en partie : gitleaks voit l'identifiant AWS que Bandit ignore (nom sans « secret » ni « password »), tandis que Bandit signale d'autres problèmes de code que gitleaks ne cherche pas.
 
 ### Procédure de remédiation si les secrets étaient réels (étape 2)
 
@@ -307,7 +307,6 @@ Les contrôles configurés couvrent plusieurs catégories :
 Déclencheurs : push et pull request sur `main`, planification hebdomadaire (`cron: "0 6 * * 1"`) et `workflow_dispatch`. Les jobs s'exécutent en parallèle.
 
 | Job | Outil | Bloquant ? |
-|---|---|---|
 | `secrets` | gitleaks | Oui |
 | `sast` | Semgrep, résultat SARIF envoyé à Code scanning | Non (rapport) |
 | `bandit` | Bandit, `--severity-level medium` | Oui |
@@ -345,7 +344,6 @@ Elles ont conduit à examiner les valeurs concernées et la manière de gérer l
 ### Problèmes détectés dans le code initial
 
 | Outil | Règle | Fichier | Sévérité | Problème |
-|---|---|---|---|---|
 | gitleaks | `aws-access-token` | `app/config.py` | Élevée | Identifiant d'accès AWS en dur |
 | gitleaks | `generic-api-key` | `app/config.py` | Élevée | Clé secrète en dur |
 | Bandit | B105 (chaîne de mot de passe codée en dur) | `app/config.py` | Basse à moyenne selon l'outil | `SECRET_KEY` et clé secrète de stockage en dur |
@@ -427,7 +425,6 @@ Ces tests permettent de vérifier que les corrections de sécurité ne régresse
 `pip-audit -r requirements.txt` signalait 25 alertes sur 4 paquets. Versions retenues, sans vulnérabilité connue à la date de la vérification :
 
 | Paquet | Avant | Après |
-|---|---|---|
 | Flask | 3.0.3 | 3.1.3 |
 | Werkzeug | 3.0.3 | 3.1.9 |
 | Jinja2 | 3.1.4 | 3.1.6 |
@@ -458,7 +455,6 @@ L’analyse des couches Docker constitue donc le diagnostic restant pour expliqu
 # 3 bis. Matrice de conformité PSSI
 
 | Règle | Contrôle automatisé | Où dans le pipeline | Preuve produite | Limite ou risque résiduel |
-|---|---|---|---|---|
 | R1 Aucun secret dans le code ni l'historique, révocation sous 24 h | gitleaks (CI et pre-commit), Secret Protection et Push protection | `security.yml` job `secrets` (`fetch-depth: 0`), hook pre-commit | Logs du job, capture du commit refusé, alertes GitHub | `.gitleaksignore` masque des secrets déjà exposés : la révocation reste manuelle et le délai de 24 h n'est pas vérifié. Détection par motifs : un secret sans format reconnaissable peut passer. |
 | R2 Revue par une personne distincte, approbation tracée | Protection de `main` (PR obligatoire, approbation, CODEOWNERS), approbation de l'environnement `production` | Réglages du dépôt, `cd.yml` | Historique des PR, capture d'attente d'approbation | En travail individuel, la revue par une personne distincte n'est pas garantie (0 approbation). Un contournement par un administrateur n'est pas possible si la bypass list est vide. |
 | R3 Aucune vulnérabilité haute ou critique avec correctif | pip-audit, Trivy fs et image (`ignore-unfixed`, `exit-code: 1`), Dependabot | `security.yml` jobs `sca` et `image` | Logs de scan, PR Dependabot | Les CVE sans correctif sont ignorées par conception. Une CVE publiée après le dernier scan passe, d'où le scan hebdomadaire. Le job `image` est actuellement en échec (alerte `setuptools`, voir 3.7). |
@@ -479,7 +475,6 @@ L’analyse des couches Docker constitue donc le diagnostic restant pour expliqu
 Les trois TP ont permis de construire progressivement les éléments essentiels d’une chaîne CI/CD :
 
 | Domaine | Travaux réalisés |
-|---|---|
 | Gestion du code | Dépôt GitHub, branches, commits et Pull Requests |
 | Contrôle des changements | Protection de `main` et contrôles obligatoires |
 | Intégration continue | GitHub Actions, Ruff, Pytest, matrice Python et rapport de tests |
