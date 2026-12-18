@@ -107,6 +107,7 @@ jobs:
       - name: Trivy filesystem scan
         uses: aquasecurity/trivy-action@v0.34.0
         with:
+          version: v0.77.0
           scan-type: fs
           scan-ref: .
           severity: HIGH,CRITICAL
@@ -127,10 +128,71 @@ jobs:
 
     - name: Build Docker image
       run: docker build -t vincitasks:${{ github.sha }} .
+    - name: Inspect Docker image layers
+      run: |
+        echo "=== Image layers (DiffIDs) ==="
+        docker image inspect vincitasks:${{ github.sha }} \
+          --format '{{json .RootFS.Layers}}'
 
+        echo ""
+        echo "=== Docker image history ==="
+        docker history --no-trunc vincitasks:${{ github.sha }}
+
+
+    - name: Debug setuptools version
+      run: |
+        docker run --rm --entrypoint python vincitasks:${{ github.sha }} -c "
+        import setuptools
+        print('Version:', setuptools.__version__)
+        print('Emplacement:', setuptools.__file__)
+        "
+
+    - name: Debug setuptools metadata
+      run: |
+        docker run --rm --entrypoint sh vincitasks:${{ github.sha }} -c '
+        echo "=== Setuptools directories ==="
+        find /usr/local /usr/lib -iname "*setuptools*" 2>/dev/null
+
+        echo "=== Installed distributions ==="
+        python -m pip show setuptools
+
+        echo "=== Python package paths ==="
+        python -c "import sys; print('\''\n'\''.join(sys.path))"
+        '
+
+    - name: Debug Trivy detection
+      uses: aquasecurity/trivy-action@v0.34.0
+      with:
+        version: v0.77.0
+        scan-type: image
+        image-ref: vincitasks:${{ github.sha }}
+        format: json
+        output: trivy-report.json
+        severity: HIGH,CRITICAL
+        ignore-unfixed: true
+        exit-code: "0"
+
+    - name: Display setuptools vulnerability details
+      run: |
+        python -c "
+        import json
+
+        with open('trivy-report.json', encoding='utf-8') as f:
+            report = json.load(f)
+
+        for result in report.get('Results', []):
+            for vuln in result.get('Vulnerabilities') or []:
+                if vuln.get('VulnerabilityID') == 'CVE-2025-47273':
+                    print('=== Trivy detection ===')
+                    print(json.dumps(vuln, indent=2))
+                    print('=== Image target ===')
+                    print(result.get('Target'))
+        "
+    
     - name: Trivy image scan
       uses: aquasecurity/trivy-action@v0.34.0
       with:
+        version: v0.77.0
         scan-type: image
         image-ref: vincitasks:${{ github.sha }}
         severity: HIGH,CRITICAL
@@ -140,6 +202,7 @@ jobs:
     - name: Generate SBOM
       uses: aquasecurity/trivy-action@v0.34.0
       with:
+        version: v0.77.0
         scan-type: image
         image-ref: vincitasks:${{ github.sha }}
         format: cyclonedx
