@@ -99,11 +99,20 @@ def search_tasks():
 def import_tasks():
     """Importe une liste de tâches au format YAML."""
 
-    data = yaml.safe_load(request.get_data(as_text=True))
+    try:
+        data = yaml.safe_load(request.get_data(as_text=True))
+    except yaml.YAMLError:
+        return jsonify(error="Fichier YAML invalide ou non autorisé"), 400
+
+    if data is None:
+        data = []
+
+    if not isinstance(data, list):
+        return jsonify(error="Le contenu YAML doit être une liste"), 400
 
     db = get_db()
 
-    for item in data or []:
+    for item in data:
         db.execute(
             "INSERT INTO tasks (title) VALUES (?)",
             (str(item),)
@@ -111,4 +120,4 @@ def import_tasks():
 
     db.commit()
 
-    return jsonify(imported=len(data or [])), 201
+    return jsonify(imported=len(data)), 201
